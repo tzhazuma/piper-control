@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PiPER · 远程控制台</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><img src="/mark.svg" alt=""><strong>PiPER</strong><i></i><h1>远程控制台</h1></div>
+    <div class="status"><label id="autoWrap" class="tag auto-toggle" hidden title="进入实体示教复原机械臂并退出示教静止后，自动切回操控模式"><input type="checkbox" id="autoTakeover" checked>退出示教自动接管</label><span id="mode" class="tag">正在连接</span><span id="link"><b class="dot"></b><span>连接中</span></span>
+    <button id="help" class="icon" aria-label="操作说明" title="操作说明"><svg><use href="#info"/></svg></button></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="columns">
+    <section class="panel viewer">
+      <div class="row heading">
+        <h2><svg><use href="#video"/></svg>工作区<span id="online" hidden></span></h2>
+        <div class="switch" id="sources" aria-label="视图"></div>
+      </div>
+      <div class="screen" id="screen">
+        <div id="cameras" hidden aria-label="相机实时画面"></div>
+        <div id="simulation">
+        <div id="drawing"></div>
+        <div class="hud top"><span id="camLabel">模拟视图</span><button class="icon" id="expand" aria-label="放大视图" title="切换大图"><svg><use href="#expandIcon"/></svg></button></div>
+        <div id="camError" hidden></div>
+        <div class="hud bottom"><span id="frameNote">BASE</span><span id="clock"></span></div>
+        </div>
+      </div>
+      <div class="row pose-title">
+        <h3>末端反馈</h3><span class="sub">基座坐标系 · mm / °</span>
+      </div>
+      <table id="meters" aria-label="机械臂反馈">
+        <thead><tr><th>机械臂</th><th>X</th><th>Y</th><th>Z</th><th>俯仰</th><th>夹爪</th></tr></thead>
+        <tbody id="readings"></tbody>
+      </table>
+    </section>
+    <section class="controls" aria-label="机械臂控制">
+      <div class="settings panel">
+        <div><h3>平移</h3><div class="switch" id="linear" role="group" aria-label="平移步长"></div></div>
+        <div><h3>俯仰</h3><div class="switch" id="angular" role="group" aria-label="俯仰步长"></div></div>
+        <div><h3>速度</h3><div class="switch" id="speed" role="group" aria-label="移动速度"></div></div>
+      </div>
+      <div id="arms"></div>
+      <button id="stop" disabled><svg><use href="#square"/></svg>全部停止并锁定<kbd>Esc</kbd></button>
+    </section>
+  </div>
+  <footer>
+    <div class="row summary">
+      <span id="stage"><b class="dot"></b><strong>连接中</strong></span>
+      <span id="result" role="status" aria-live="polite">正在获取控制器反馈</span>
+      <div id="counts"></div>
+    </div>
+    <p id="hint"></p>
+  </footer>
+</main>
+<dialog id="guide">
+  <div class="row"><h2>操作说明</h2><button class="icon dismiss" aria-label="关闭"><svg><use href="#closeIcon"/></svg></button></div>
+  <h3>直接点击对应臂的按钮</h3>
+  <p>A 臂为绿色，B 臂为蓝色。两臂共用平移和俯仰步长。前进为基座 +X，左移为 +Y，上升为 +Z，抬头为 RY 增大。相机视角可能与基座方向不同。</p>
+  <h3>夹爪一次开合到位</h3>
+  <p>张开直接到配置的最大开度，闭合目标为 0 mm，与步长无关。夹爪被物体挡住时实际开度可能大于 0。请以反馈和相机画面为准。</p>
+  <h3>等待就绪再操作</h3>
+  <p>点击对应臂的「解锁」或「带电核验」后立即提交请求。需要切换模式时，请先核对该臂面板中的现场条件，再点击「确认解锁」。切换可能引起运动，解锁不会再弹窗。若需要电机使能，仍需单独确认。</p>
+  <p>仅在「MOVE P · 就绪」后允许点动。每次只执行一个动作。点画面可放大，再点返回。真机放大单路画面时会请求停止并锁定。</p>
+  <h3>停止和断线</h3>
+  <p>Esc 可停止并锁定。进行中的点动会尝试原位保持，不能保证立即停下。锁定不会切断电机电源。请在现场保留独立急停手段。</p>
+</dialog>
+<dialog id="confirm">
+  <h2>确认电机使能</h2>
+  <p id="warning"></p>
+  <p id="safety">模式切换和使能可能引起机械臂或夹爪运动。请确认夹爪异常已排查，设备有可靠支撑、空载静止，主臂和其他控制源已隔离，工作区无人，独立急停可用。</p>
+  <label><input type="checkbox" id="ack"> 我已在现场确认以上条件</label>
+  <div class="pair"><button class="dismiss">取消</button><button id="enable" disabled>确认使能</button></div>
+</dialog>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 0 1 5.3.5c0 2.2-2.7 2.1-2.7 4.1m0 3h.01"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+  <symbol id="control" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h9m4 0h5M3 12h12m4 0h2"/><circle cx="9" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+  <symbol id="expandIcon" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+</body></html>

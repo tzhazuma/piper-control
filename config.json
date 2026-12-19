@@ -1,0 +1,19 @@
+{
+  "arms": {
+    "a": {"can": "can0", "serial": "004100454148570C20343133", "tool_z_mm": 0},
+    "b": {"can": "can1", "serial": "003C00264148570C20343133", "tool_z_mm": 0}
+  },
+  "cameras": {
+    "top": {"name": "顶视", "serial": "254522071383"},
+    "wrist_a": {"name": "腕部 A", "serial": "254622071713"},
+    "wrist_b": {"name": "腕部 B", "serial": "152222071348"}
+  },
+  "limits": {
+    "speed_percent": 100,
+    "grip_max_mm": 100,
+    "grip_effort": 500,
+    "travel_mm": 100000,
+    "pitch_travel_deg": 3600,
+    "min_z_mm": -100
+  }
+}
