@@ -127,7 +127,7 @@ async function manualReadback(page){
         await page.waitForSelector('#'+arm+'-forward:enabled');
         assert.equal(await panel.locator('.arm-status').textContent(),'MOVE P · 就绪');
         await page.locator('#'+arm+'-forward').click();
-        await page.waitForFunction(id=>document.getElementById(id+'-m0').textContent==='260.0' &&
+        await page.waitForFunction(id=>document.getElementById(id+'-m0').textContent==='240.0' &&
           document.getElementById(id+'-forward').disabled===false,arm);
       }
       await page.locator('#stop').click();
@@ -241,9 +241,9 @@ async function manualReadback(page){
     assert.equal(await selected('linear'),10);
     assert.equal(await selected('angular'),1);
     for(const arm of ['a','b']){
-      for(const [plus,minus,i] of [['forward','back',0],['left','right',1],['up','down',2],['pitch_up','pitch_down',4]]){
+      for(const [plus,minus,i,sign] of [['forward','back',0,-1],['left','right',1,1],['up','down',2,1],['pitch_up','pitch_down',4,1]]){
         const old=await read(arm,i);
-        await act(arm,plus,i,old+(i===4?1:10));
+        await act(arm,plus,i,old+sign*(i===4?1:10));
         await act(arm,minus,i,old);
       }
       console.log(arm,'all eight translation and pitch actions passed');
@@ -254,7 +254,7 @@ async function manualReadback(page){
       assert.equal(await selected('angular'),previousAngle);
       await page.locator('#angular button[value="'+degrees+'"]').click();
       assert.equal(await selected('linear'),size);
-      await act('a','forward',0,250+size);
+      await act('a','forward',0,250-size);
       await act('a','back',0,250);
       await act('b','pitch_up',4,60+degrees);
       await act('b','pitch_down',4,60);
@@ -278,7 +278,7 @@ async function manualReadback(page){
     await page.locator('#expand').click();
     await page.locator('#a-forward').evaluate(b=>{b.click();b.click();document.querySelector('#b-left').click()});
     await page.waitForTimeout(700);
-    assert.equal(await read('a',0),270);
+    assert.equal(await read('a',0),230);
     assert.equal(await read('b',1),0);
     await page.keyboard.press('Escape');
     await page.locator('#a-unlock:enabled').waitFor();

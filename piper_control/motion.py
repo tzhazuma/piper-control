@@ -3,10 +3,10 @@
 import math
 from dataclasses import dataclass, replace
 
-# Index into a pose and direction. All browser input is selected from these lists.
+# Installed top view: screen up = base -X; screen left = base +Y.
 ACTIONS = {
-    "forward": (0, 1),
-    "back": (0, -1),
+    "forward": (0, -1),
+    "back": (0, 1),
     "left": (1, 1),
     "right": (1, -1),
     "up": (2, 1),

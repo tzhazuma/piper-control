@@ -30,19 +30,32 @@ BASE = Pose(250, -20, 200, 0, 45, 0, 40)
 
 class TestPlan(unittest.TestCase):
     def test_all_controls(self):
-        for axis, plus, minus in (
-            (0, "forward", "back"),
-            (1, "left", "right"),
-            (2, "up", "down"),
-            (4, "pitch_up", "pitch_down"),
+        for axis, plus, minus, sign in (
+            (0, "forward", "back", -1),
+            (1, "left", "right", 1),
+            (2, "up", "down", 1),
+            (4, "pitch_up", "pitch_down", 1),
         ):
             for size in (1, 2, 5) if axis == 4 else (10, 20, 50):
                 with self.subTest(axis=axis, step=size):
                     goal = plan(BASE, plus, size, BASE, LIMITS, 145)
                     v = list(BASE.vector())
-                    v[axis] += size
+                    v[axis] += sign * size
                     self.assertEqual(goal, Pose(*v))
                     self.assertEqual(plan(goal, minus, size, BASE, LIMITS, 145), BASE)
+
+    def test_translation_buttons_follow_top_camera(self):
+        for action, axis, sign in (
+            ("forward", 0, -1),
+            ("back", 0, 1),
+            ("left", 1, 1),
+            ("right", 1, -1),
+            ("up", 2, 1),
+            ("down", 2, -1),
+        ):
+            with self.subTest(action=action):
+                goal = plan(BASE, action, 10, BASE, LIMITS, 145)
+                self.assertEqual(goal.vector()[axis], BASE.vector()[axis] + sign * 10)
 
     def test_step_ranges_and_types_refused(self):
         for size in (0, -1, 30.5, 31, 100.0, True, None, "10"):
@@ -101,7 +114,7 @@ class TestPlan(unittest.TestCase):
             with self.assertRaises(Refused):
                 plan(BASE, *args, BASE, LIMITS, None)
         with self.assertRaises(Refused):
-            plan(replace(BASE, x=300), "forward", 10, BASE, LIMITS, None)
+            plan(replace(BASE, x=300), "back", 10, BASE, LIMITS, None)
         with self.assertRaises(Refused):
             plan(replace(BASE, z=11), "down", 10, None, LIMITS, None)
         with self.assertRaises(Refused):
@@ -135,7 +148,7 @@ class TestController(unittest.TestCase):
         self.d.started -= 1
         self.c.tick()
         self.assertEqual(self.c.completed, 1)
-        self.assertEqual(self.c.pose.x, 260)
+        self.assertEqual(self.c.pose.x, 240)
         with self.assertRaises(Refused):
             self.c.command(self.owner, self.cmd)
 
@@ -957,7 +970,7 @@ class TestDriver(unittest.TestCase):
             sdk.reset_mock()
             c.command(operator, dict(type="move", rev=c.rev, action="forward", step=10))
             sdk.JointCtrl.assert_not_called()
-            sdk.EndPoseCtrl.assert_called_once_with(260000, -20000, 200000, 0, 45000, 0)
+            sdk.EndPoseCtrl.assert_called_once_with(240000, -20000, 200000, 0, 45000, 0)
             sdk.MotionCtrl_2.assert_called_once_with(1, 0, 5, 0)
 
     def test_powered_teaching_can_recover_after_external_release_at_500_hz(self):
